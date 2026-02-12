@@ -1,0 +1,140 @@
+<script>
+    // --- THE BRAIN: MASTER PINCODE DATA ---
+    // Maps Pincodes to the specific WARD_CHOICES values in your model.
+    const pincodeMap = {
+        // --- CENTRAL BANGALORE ---
+        '560001': 'Ward 1 - Kempegowda Ward',       // MG Road, Lavelle Road
+        '560002': 'Ward 109 - Chickpete',           // City Market, KR Market
+        '560009': 'Ward 94 - Gandhi Nagar',         // Majestic, Kempegowda Bus Stand
+        '560020': 'Ward 111 - Shantala Nagar',      // Seshadripuram
+        '560025': 'Ward 111 - Shantala Nagar',      // Richmond Town
+        '560027': 'Ward 117 - Shanthi Nagar',       // Wilson Garden
+        '560042': 'Ward 112 - Domlur',              // Halasuru (Ulsoor)
+        '560053': 'Ward 120 - Cottonpete',          // Cottonpet
+
+        // --- NORTH BANGALORE ---
+        '560006': 'Ward 6 - Thanisandra',           // JC Nagar
+        '560024': 'Ward 21 - Hebbal',               // Hebbal
+        '560032': 'Ward 19 - Sanjaynagar',          // RT Nagar
+        '560045': 'Ward 23 - Nagavara',             // Nagavara / Manyata
+        '560054': 'Ward 36 - Mattikere',            // Mathikere / MS Ramaiah
+        '560064': 'Ward 4 - Yelahanka Satellite Town', // Yelahanka
+        '560092': 'Ward 8 - Kodigehalli',           // Sahakarnagar
+        '560094': 'Ward 19 - Sanjaynagar',          // Sanjaynagar
+        '560091': 'Ward 129 - Jnana Bharathi',
+
+        // --- SOUTH BANGALORE ---
+        '560004': 'Ward 154 - Basavanagudi',
+        '560019': 'Ward 154 - Basavanagudi',
+        '560050': 'Ward 155 - Hanumanth Nagar'
+        '560011': 'Ward 153 - Jayanagar',           // Jayanagar 3rd Block
+        '560041': 'Ward 169 - Byrasandra',          // Jayanagar 4th Block / 9th Block
+        '560050': 'Ward 155 - Hanumanth Nagar',     // Ashok Nagar / Banashankari 1st
+        '560061': 'Ward 184 - Uttarahalli',         // Subramanyapura
+        '560070': 'Ward 180 - Banashankari Temple Ward', // Banashankari 2nd Stage
+        '560078': 'Ward 185 - Yelchenahalli',       // JP Nagar 6th Phase
+        '560085': 'Ward 161 - Hosakerehalli',       // Banashankari 3rd Stage
+        '560068': 'Ward 172 - Madivala',            // Madiwala
+        '560029': 'Ward 176 - BTM Layout',          // BTM Layout 2nd Stage
+        '560076': 'Ward 176 - BTM Layout',          // Bannerghatta Road (Mico Layout)
+
+        // --- EAST BANGALORE (IT CORRIDOR) ---
+        '560008': 'Ward 80 - Hoysala Nagar',        // Indiranagar / HAL 2nd Stage
+        '560038': 'Ward 80 - Hoysala Nagar',        // Indiranagar 100ft Road
+        '560017': 'Ward 112 - Domlur',              // Old Airport Road
+        '560037': 'Ward 86 - Marathahalli',         // Marathahalli / Kundalahalli
+        '560066': 'Ward 84 - Hagadur',              // Whitefield
+        '560048': 'Ward 82 - Garudachar Palya',     // Mahadevapura
+        '560093': 'Ward 57 - C.V. Raman Nagar',     // CV Raman Nagar
+
+        // --- WEST BANGALORE ---
+        '560003': 'Ward 45 - Malleshwaram',         // Malleshwaram
+        '560010': 'Ward 99 - Rajaji Nagar',         // Rajajinagar
+        '560040': 'Ward 123 - Vijayanagar',         // Vijayanagar / Chandra Layout
+        '560072': 'Ward 128 - Nagarabhavi',         // Nagarabhavi
+        '560079': 'Ward 100 - Basaveshwara Nagar',  // Basaveshwara Nagar
+        '560091': 'Ward 129 - Jnana Bharathi',      // Magadi Road / Srigandada Kaval (YOUR AREA)
+        '560058': 'Ward 41 - Peenya Industrial Area', // Peenya
+
+        // --- THE "TECH BELT" (Crucial for Demo) ---
+        '560103': 'Ward 150 - Bellandur',           // Bellandur / EcoSpace / Sarjapur Rd
+        '560034': 'Ward 151 - Koramangala',         // Koramangala (Sony World)
+        '560095': 'Ward 151 - Koramangala',         // Koramangala 6th/8th Block
+        '560102': 'Ward 174 - HSR Layout',          // HSR Layout
+        '560068': 'Ward 175 - Bommanahalli',        // Bommanahalli
+        '560100': 'Ward 192 - Begur',               // Electronic City Phase 1 (Mapped to nearest BBMP ward)
+    };
+
+    // --- MAIN FUNCTION: GET LOCATION ---
+    function getLocation() {
+        const locationInput = document.getElementById('id_location');
+        const wardSelect = document.getElementById('id_ward');
+        const statusMsg = document.getElementById('location-status');
+
+        if (navigator.geolocation) {
+            statusMsg.innerText = "Detecting location from satellite...";
+
+            navigator.geolocation.getCurrentPosition(async (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                // Fill hidden inputs
+                document.getElementById('id_latitude').value = lat;
+                document.getElementById('id_longitude').value = lng;
+
+                try {
+                    // 1. Fetch Address from OpenStreetMap
+                    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+                    const data = await response.json();
+
+                    // 2. Display Address
+                    const fullAddress = data.display_name;
+                    locationInput.value = fullAddress;
+                    statusMsg.innerText = "Location Found!";
+
+                    // 3. RUN THE PINCODE MATCHER
+                    autoSelectWardByPincode(fullAddress);
+
+                } catch (error) {
+                    console.error("Error:", error);
+                    statusMsg.innerText = "Could not fetch address. Please enter manually.";
+                }
+            });
+        } else {
+            alert("Geolocation is not supported by your browser.");
+        }
+    }
+
+    // --- HELPER: EXTRACT PINCODE & SELECT WARD ---
+    function autoSelectWardByPincode(addressText) {
+        const wardSelect = document.getElementById('id_ward');
+
+        // 1. Use Regex to find a 6-digit number starting with 560
+        // This looks for "560xxx" anywhere in the address string.
+        const pincodeMatch = addressText.match(/\b560\d{3}\b/);
+
+        if (pincodeMatch) {
+            const pincode = pincodeMatch[0]; // e.g., "560103"
+            console.log("Found Pincode:", pincode);
+
+            // 2. Check if this pincode exists in our Master Map
+            if (pincodeMap[pincode]) {
+                const targetWard = pincodeMap[pincode];
+
+                // 3. Select the Ward
+                wardSelect.value = targetWard;
+
+                // 4. Visual Feedback (Green Flash)
+                wardSelect.style.border = "3px solid #48BB78";
+                wardSelect.style.backgroundColor = "#F0FFF4";
+
+                console.log(`SUCCESS! Mapped Pincode ${pincode} to ${targetWard}`);
+            } else {
+                console.log(`Pincode ${pincode} found, but not in our map. User must select.`);
+                wardSelect.style.border = "2px solid #DD6B20"; // Orange
+            }
+        } else {
+            console.log("No Bangalore pincode (560xxx) found in address.");
+        }
+    }
+</script>

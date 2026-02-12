@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBMP Admin Dashboard - User Management</title>
+    
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+    <aside class="sidebar">
+        <div class="sidebar-header">Cityzen<span>Connect</span></div>
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'tickets' %}">Tickets</a>
+            <a href="{% url 'mapview' %}">Map View</a>
+            <a href="{% url 'analytics' %}">Analytics & Reports</a>
+            {% if request.user.is_superuser %}
+                <a href="{% url 'usermanagement' %}" class="active">User Management</a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </aside>
+
+    <header class="header">
+        <form method="GET" action="" style="display: flex; gap: 10px; flex: 1;">
+            <input
+                type="text"
+                name="q"
+                value="{{ search_query }}"
+                class="form-control"
+                placeholder="Search by name or email..."
+                style="padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; width: 400px;">
+
+            {% if search_query %}
+                <a href="?" class="btn" style="padding: 10px; color: #718096; text-decoration: none; border: 1px solid #e2e8f0; border-radius: 6px;">Clear</a>
+            {% endif %}
+        </form>
+        <div class="user-profile">
+            <div class="user-info">
+                <div class="name">
+                    {% if request.user.first_name %}
+                        {{ request.user.first_name }} {{ request.user.last_name }}
+                    {% else %}
+                        {{ request.user.username }}
+                    {% endif %}
+                </div>
+                <div class="role">
+                    {% if request.user.is_superuser %}
+                        Chief Administrator
+                    {% elif request.user.is_staff %}
+                        Ward Officer
+                    {% endif %}
+                </div>
+            </div>
+            <img src="https://ui-avatars.com/api/?name={{ request.user.username }}&background=0D8ABC&color=fff" alt="User Avatar">
+    </div>
+    </header>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1>User Management</h1>
+            <a href="{% url 'add_user' %}" class="add-user-button">+ Add New User</a>
+        </div>
+
+        <div class="card">
+            <table class="tickets-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Assigned Ward</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tbody>
+                    {% for user_account in users %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <img src="https://ui-avatars.com/api/?name={{ user_account.first_name }}+{{ user_account.last_name }}&background=random" alt="User" style="border-radius: 50%; width: 32px; height: 32px;">
+                                <div>
+                                    <div class="user-name">
+                                        {% if user_account.first_name %}
+                                            {{ user_account.first_name }} {{ user_account.last_name }}
+                                        {% else %}
+                                            {{ user_account.username }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="user-email">{{ user_account.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if user_account.is_superuser %}
+                                <span style="font-weight: 600; color: #2B6CB0;">Chief Administrator</span>
+                            {% else %}
+                                Ward Engineer
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if user_account.is_superuser %}
+                                <span style="background-color: #E9D8FD; color: #553C9A; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600;">
+                                    Central Administration
+                                </span>
+                            {% elif user_account.profile.ward and user_account.profile.ward != 'N/A' %}
+                                <span style="background-color: #EBF8FF; color: #2B6CB0; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 500;">
+                                    {{ user_account.profile.ward }}
+                                </span>
+                            {% else %}
+                                <span style="color: #A0AEC0; font-style: italic;">Not Assigned</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="status-tag {% if user_account.is_active %}active{% else %}inactive{% endif %}">
+                                {% if user_account.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'edit_user' user_account.id %}" class="action-button">Edit</a>
+
+                                {% if not user_account.is_superuser %}
+                                    {% if user_account.is_active %}
+                                        <a href="{% url 'toggle_user_active' user_account.id %}" class="action-button" style="background-color: #E53E3E; color: white;">Deactivate</a>
+                                    {% else %}
+                                        <a href="{% url 'toggle_user_active' user_account.id %}" class="action-button" style="background-color: #38A169; color: white;">Activate</a>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

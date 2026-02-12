@@ -1,0 +1,203 @@
+/* static/css/main.css */
+
+/* --- CSS Reset & Base Styles --- */
+:root {
+    --primary-red: #E53E3E;
+    --primary-green: #38A169;
+    --primary-orange: #DD6B20;
+    --text-dark: #2D3748;
+    --text-light: #718096;
+    --bg-light: #F7FAFC;
+    --border-color: #E2E8F0;
+    --sidebar-bg: #1A202C;
+    --sidebar-text: #E2E8F0;
+    --sidebar-active: var(--primary-red);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-light);
+    color: var(--text-dark);
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    grid-template-rows: 64px 1fr;
+    grid-template-areas: "sidebar header" "sidebar main";
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* --- Layout Components --- */
+.header {
+    grid-area: header; background-color: #fff; border-bottom: 1px solid var(--border-color);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+}
+.sidebar {
+    grid-area: sidebar; background-color: var(--sidebar-bg); color: var(--sidebar-text);
+    padding: 24px; display: flex; flex-direction: column;
+}
+.main-content { grid-area: main; overflow-y: auto; padding: 24px; }
+
+/* --- Sidebar Styles --- */
+.sidebar-header { font-size: 1.2rem; font-weight: 700; margin-bottom: 32px; }
+.sidebar-header span { color: var(--primary-red); }
+.sidebar-nav a {
+    display: block; color: var(--sidebar-text); text-decoration: none; padding: 12px 16px;
+    margin-bottom: 8px; border-radius: 6px; font-weight: 500; transition: background-color 0.2s;
+}
+.sidebar-nav a:hover { background-color: #2D3748; }
+.sidebar-nav a.active { background-color: var(--sidebar-active); color: #fff; }
+.sidebar-footer { margin-top: auto; }
+
+/* --- Header Styles --- */
+.search-bar input {
+    border: 1px solid var(--border-color); border-radius: 8px;
+    padding: 8px 12px; width: 300px; font-size: 14px;
+}
+.user-profile { display: flex; align-items: center; }
+.user-profile img {
+    width: 40px; height: 40px; border-radius: 50%;
+    margin-left: 16px; background-color: var(--border-color);
+}
+.user-info { text-align: right; }
+.user-info .name { font-weight: 600; }
+.user-info .role { font-size: 12px; color: var(--text-light); }
+
+/* --- General Card & Table Styles --- */
+.card {
+    background-color: #fff; border-radius: 8px; padding: 24px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+.tickets-table { width: 100%; border-collapse: collapse; }
+.tickets-table th, .tickets-table td {
+    padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-color);
+}
+.tickets-table th { font-size: 12px; text-transform: uppercase; color: var(--text-light); }
+.tickets-table td { font-size: 14px; }
+
+/* --- User Management Specific Styles --- */
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.add-user-button {
+    background-color: var(--primary-red); color: white; border: none; padding: 10px 16px;
+    border-radius: 6px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; text-decoration: none;
+}
+.user-cell { display: flex; align-items: center; gap: 12px; }
+.user-cell img { width: 32px; height: 32px; border-radius: 50%; }
+.user-cell .user-name { font-weight: 600; }
+.user-cell .user-email { font-size: 12px; color: var(--text-light); }
+.status-tag { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; display: inline-block; }
+.status-tag.active { background-color: #D1FAE5; color: #065F46; }
+.status-tag.inactive { background-color: #E2E8F0; color: #4A5568; }
+.action-buttons { display: flex; gap: 8px; }
+.action-button {
+    background-color: #F1F5F9; color: var(--text-dark); border: 1px solid var(--border-color);
+    padding: 6px 12px; border-radius: 6px; font-weight: 500; cursor: pointer;
+}
+/* --- Sidebar Footer & Logout Button (Neutral Style) --- */
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid #2D3748; /* Separator line */
+}
+
+.sidebar-footer a {
+    display: block;
+    text-align: center;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+
+    /* Neutral button colors */
+    color: var(--sidebar-text);
+    background-color: #2D3748; /* Dark grey, matching the hover color */
+    border: 1px solid #4A5568;  /* A subtle border */
+
+    text-decoration: none;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.sidebar-footer a:hover {
+    background-color: var(--sidebar-text); /* Light background on hover */
+    color: var(--sidebar-bg);           /* Dark text on hover */
+}
+
+
+/* --- Ticket Detail Styling --- */
+.dept-badge {
+    background-color: #EBF8FF; /* Light blue background */
+    color: #2C5282;           /* Dark blue text */
+    border: 1px solid #BEE3F8;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-block;
+    width: 100%;              /* Full width for neatness */
+    text-align: center;
+    margin-top: 5px;
+}
+
+.form-select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: white;
+    font-size: 14px;
+    color: var(--text-dark);
+    cursor: pointer;
+    appearance: none; /* Removes default browser arrow */
+    /* Adds a custom arrow icon */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234A5568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px;
+}
+
+.form-select:focus {
+    border-color: var(--primary-blue);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+}
+
+.ticket-photo {
+    width: 100%;
+    height: 400px;       /* Sets a fixed, smaller height */
+    object-fit: contain;   /* Ensures the image fills the box nicely without stretching */
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: #f0f0f0;
+    cursor: zoom-in;     /* Shows a magnifying glass icon on hover */
+    transition: opacity 0.2s;
+}
+
+.ticket-photo:hover {
+    opacity: 0.9;        /* Slight visual feedback when hovering */
+}
+
+.delete-btn1 {
+    background-color: #FFF5F5; /* Very light red background */
+    color: #C53030;            /* Red text */
+    border: 1px solid #FC8181; /* Red border */
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 16px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.delete-btn:hover {
+    background-color: #C53030; /* Solid red on hover */
+    color: white;
+    border-color: #C53030;
+}
+
+

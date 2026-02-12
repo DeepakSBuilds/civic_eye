@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CityzenConnect</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/public_style.css' %}">
+    <style>
+        .form-card-container { max-width: 500px; margin: 2rem auto; }
+        .form-card-container form p { margin-bottom: 15px; }
+        .form-card-container label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .form-card-container input[type="text"],
+        .form-card-container input[type="password"] {
+            width: 100%;
+            padding: 10px;
+        }
+        .error-message { color: var(--primary-red); text-align: center; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+    <div class="navbar-container">
+        <a href="{% url 'public_home' %}" class="nav-logo">Civic<span>Eye</span></a>
+        <div class="nav-menu">
+            <a href="{% url 'public_home' %}" class="{% if request.resolver_match.url_name == 'public_home' %}active{% endif %}">Report an Issue</a>
+            <a href="{% url 'check_status' %}" class="{% if request.resolver_match.url_name == 'check_status' %}active{% endif %}">Check Status</a>
+
+            {% if user.is_authenticated and not user.is_staff %}
+                <div class="user-dropdown">
+                    <button class="dropdown-toggle">
+                        <span class="user-avatar-small">{{ user.first_name|first|upper }}</span>
+                        <span>Hello, {{ user.first_name }}</span>
+                        <i class="fas fa-caret-down"></i>
+                    </button>
+                    <div class="dropdown-content">
+                        <a href="{% url 'my_profile' %}">My Profile</a>
+                        <a href="{% url 'public_logout' %}">Logout</a>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{% url 'public_login' %}" class="{% if request.resolver_match.url_name == 'public_login' %}active{% endif %}">Login</a>
+
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+    <div class="container">
+        <div class="card form-card-container">
+            <div class="card-header">
+                <i class="fas fa-sign-in-alt"></i>
+                <h2>User Login</h2>
+            </div>
+            <div class="card-body">
+
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="error-message" style="padding-bottom: 15px;">
+                            {% for error in form.non_field_errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <p>
+                        <label for="id_username">Username:</label>
+                        <input type="text" name="username" id="id_username" class="form-control" placeholder="Enter your username">
+                    </p>
+                    <p>
+                        <label for="id_password">Password:</label>
+                        <input type="password" name="password" id="id_password" class="form-control" placeholder="Enter your password">
+                    </p>
+                    <button type="submit" class="submit-btn">Login</button>
+                </form>
+                <p style="text-align: center; margin-top: 1rem;">
+                    Don't have an account? <a href="{% url 'register' %}">Register here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

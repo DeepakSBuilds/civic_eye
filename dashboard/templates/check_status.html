@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Status - CityzenConnect</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/public_style.css' %}">
+</head>
+<body>
+
+    <nav class="navbar">
+    <div class="navbar-container">
+        <a href="{% url 'public_home' %}" class="nav-logo">Civic<span>Eye</span></a>
+        <div class="nav-menu">
+            <a href="{% url 'public_home' %}" class="{% if request.resolver_match.url_name == 'public_home' %}active{% endif %}">Report an Issue</a>
+            <a href="{% url 'check_status' %}" class="{% if request.resolver_match.url_name == 'check_status' %}active{% endif %}">Check Status</a>
+
+            {% if user.is_authenticated and not user.is_staff %}
+                <div class="user-dropdown">
+                    <button class="dropdown-toggle">
+                        <span class="user-avatar-small">{{ user.first_name|first|upper }}</span>
+                        <span>Hello, {{ user.first_name }}</span>
+                        <i class="fas fa-caret-down"></i>
+                    </button>
+                    <div class="dropdown-content">
+                        <a href="{% url 'my_profile' %}">My Profile</a>
+                        <a href="{% url 'public_logout' %}">Logout</a>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{% url 'public_login' %}" class="{% if request.resolver_match.url_name == 'public_login' %}active{% endif %}">Login</a>
+
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+    <div class="container">
+        <div class="status-check-container" style="max-width: 800px; margin: 2rem auto;">
+            <h2><i class="fas fa-search"></i> Check Report Status</h2>
+            <p>Enter your token number to check the status of your reported issue.</p>
+            <br>
+            <form class="status-search" method="POST">
+                {% csrf_token %}
+                <input type="text" id="statusToken" name="token" placeholder="Enter your token number (e.g., BLR-123)" required>
+                <button class="search-status-btn" id="checkStatusBtn">
+                    <i class="fas fa-search"></i> Check Status
+                </button>
+            </form>
+
+            <div id="statusResult" class="status-result" style="margin-top: 2rem; text-align: left;">
+                    {% if ticket %}
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-ticket-alt"></i>
+                                <h2>Status for Token: BLR-{{ ticket.id|add:1000 }}</h2>
+                            </div>
+                            <div class="card-body">
+                                <table class="tickets-table">
+                                    <tbody>
+                                        <tr>
+                                            <th>Problem:</th>
+                                            <td>{{ ticket.problem }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Location:</th>
+                                            <td>{{ ticket.location }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Date Reported:</th>
+                                            <td>{{ ticket.date_reported|date:"d M Y" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Status:</th>
+                                            <td>
+                                                <span class="status-tag {{ ticket.status|slugify }}">{{ ticket.status }}</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    {% elif error_message %}
+                        <div class="card" style="border-left: 5px solid var(--primary-red);">
+                            <div class="card-body" style="text-align: center; color: var(--primary-red); font-weight: 600;">
+                                <p>{{ error_message }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+    <footer style="position: fixed; bottom: 0; width: 100%; left: 0;">
+        <p>CityzenConnect &copy; 2025 - A BBMP Grievance Portal</p>
+    </footer>
+
+</body>
+</html>

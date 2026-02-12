@@ -1,0 +1,345 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBMP Admin Dashboard - Map View</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        /* --- Base & Layout Styles --- */
+        :root {
+            --primary-red: #E53E3E;
+            --primary-green: #38A169;
+            --primary-orange: #DD6B20;
+            --text-dark: #2D3748;
+            --text-light: #718096;
+            --bg-light: #F7FAFC;
+            --border-color: #E2E8F0;
+            --sidebar-bg: #1A202C;
+            --sidebar-text: #E2E8F0;
+            --sidebar-active: var(--primary-red);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            grid-template-rows: 64px 1fr;
+            grid-template-areas: "sidebar header" "sidebar main";
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header & Sidebar */
+        .header {
+            grid-area: header;
+            background-color: #fff;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        .sidebar {
+            grid-area: sidebar;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 32px;
+        }
+        .sidebar-header span { color: var(--primary-red); }
+        .sidebar-nav a {
+            display: block;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .sidebar-nav a:hover { background-color: #2D3748; }
+        .sidebar-nav a.active {
+            background-color: var(--sidebar-active);
+            color: #fff;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 16px;
+            border-top: 1px solid #2D3748;
+        }
+        .sidebar-footer a {
+            display: block;
+            text-align: center;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--sidebar-text);
+            background-color: #2D3748;
+            border: 1px solid #4A5568;
+            text-decoration: none;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .sidebar-footer a:hover {
+            background-color: var(--sidebar-text);
+            color: var(--sidebar-bg);
+        }
+
+        /* User Profile & Search */
+        .search-bar input {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 12px;
+            width: 300px;
+            font-size: 14px;
+        }
+        .user-profile { display: flex; align-items: center; }
+        .user-profile img {
+            width: 40px; height: 40px; border-radius: 50%;
+            margin-left: 16px; background-color: var(--border-color);
+        }
+        .user-info { text-align: right; }
+        .user-info .name { font-weight: 600; }
+        .user-info .role { font-size: 12px; color: var(--text-light); }
+
+        /* Main Content */
+        .main-content {
+            grid-area: main;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+        .card {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- Map View Specific Styles --- */
+        .map-wrapper {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        #map {
+            height: 100%;
+            min-height: 500px; /* Fallback height */
+            width: 100%;
+            border-radius: 8px;
+            z-index: 1;
+        }
+        .map-filters {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .map-filters select {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+        }
+        .map-filters label {
+            font-weight: 500;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">Civic<span>Eye</span></div>
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'tickets' %}" >Tickets</a>
+            <a href="{% url 'mapview' %}" class="active">Map View</a>
+            <a href="{% url 'analytics' %}">Analytics & Reports</a>
+           {% if request.user.is_superuser %}
+            <a href="{% url 'usermanagement' %}">User Management</a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{% url 'public_logout' %}">Logout</a>
+        </div>
+    </aside>
+
+    <header class="header">
+        <div class="search-bar">
+            <input type="text" placeholder="Search by Ticket ID, Location, Ward...">
+        </div>
+        <div class="user-profile">
+            <div class="user-info">
+                <div class="name">
+                    {% if request.user.first_name %}
+                        {{ request.user.first_name }} {{ request.user.last_name }}
+                    {% else %}
+                        {{ request.user.username }}
+                    {% endif %}
+                </div>
+                <div class="role">
+                    {% if request.user.is_superuser %}
+                        Chief Administrator
+                    {% elif request.user.is_staff %}
+                        Ward Officer
+                    {% endif %}
+                </div>
+            </div>
+            <img src="https://ui-avatars.com/api/?name={{ request.user.username }}&background=0D8ABC&color=fff" alt="User Avatar">
+        </div>
+    </header>
+
+    <main class="main-content">
+        <h1>Grievance Map View</h1>
+
+        <div class="map-wrapper">
+            <div class="map-filters card">
+                <div>
+                    <label for="problem-filter">Problem Type:</label>
+                    <select id="problem-filter">
+                        <option value="all">All Problems</option>
+                        <option value="Pothole">Potholes</option>
+                        <option value="Garbage">Garbage Overflow</option>
+                        <option value="Streetlight">Streetlight</option>
+                        <option value="Drainage">Drainage</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="status-filter">Status:</label>
+                    <select id="status-filter">
+                        <option value="all">All Statuses</option>
+                        <option value="New">New</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+                <div style="margin-left: auto; font-size: 0.9rem; color: #718096;">
+                    <span style="color: #E53E3E;">● New</span> &nbsp;
+                    <span style="color: #DD6B20;">● In Progress</span> &nbsp;
+                    <span style="color: #38A169;">● Resolved</span>
+                </div>
+            </div>
+
+            <div id="map" class="card"></div>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Get Real Data from Django
+            // The 'safe' filter is required to treat the JSON string as actual code
+            const allTickets = {{ map_tickets_json|default:"[]"|safe }};
+
+            // 2. Initialize Map
+            const map = L.map('map').setView([12.9716, 77.5946], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            // 3. Icons Configuration (Color Coded by Status)
+            const iconSize = [25, 41];
+            const iconAnchor = [12, 41];
+            const popupAnchor = [1, -34];
+
+            const statusIcons = {
+                'New': L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+                    iconSize: iconSize, iconAnchor: iconAnchor, popupAnchor: popupAnchor
+                }),
+                'In Progress': L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-orange.png',
+                    iconSize: iconSize, iconAnchor: iconAnchor, popupAnchor: popupAnchor
+                }),
+                'Resolved': L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png',
+                    iconSize: iconSize, iconAnchor: iconAnchor, popupAnchor: popupAnchor
+                })
+            };
+
+            // Layer group to manage markers (allows us to clear them when filtering)
+            const markersLayer = L.layerGroup().addTo(map);
+
+            // 4. Function to Render Markers
+            function renderMarkers() {
+                // Clear existing markers
+                markersLayer.clearLayers();
+
+                // Get Filter Values
+                const problemFilter = document.getElementById('problem-filter').value;
+                const statusFilter = document.getElementById('status-filter').value;
+
+                // Loop through tickets
+                allTickets.forEach(ticket => {
+                    // Apply Filters
+                    const matchesProblem = (problemFilter === 'all') || (ticket.problem === problemFilter);
+                    const matchesStatus = (statusFilter === 'all') || (ticket.status === statusFilter);
+
+                    if (matchesProblem && matchesStatus) {
+                        const lat = parseFloat(ticket.latitude);
+                        const lon = parseFloat(ticket.longitude);
+
+                        if (lat && lon) {
+                            const icon = statusIcons[ticket.status] || statusIcons['New'];
+
+                            // Create Marker
+                            const marker = L.marker([lat, lon], {icon: icon})
+                                .bindPopup(`
+                                    <div style="min-width: 180px;">
+                                        <h4 style="margin:0 0 5px 0; font-size:16px;">${ticket.problem}</h4>
+                                        <span style="font-size:12px; background:#edf2f7; padding:2px 6px; border-radius:4px;">${ticket.status}</span>
+                                        <p style="margin:8px 0; font-size:13px; color:#4a5568;">
+                                            ${ticket.location}<br>
+                                            <i style="color:#718096;">Ticket #${ticket.id}</i>
+                                        </p>
+                                       <a href="/tickets/${ticket.id}/"
+                                       style="
+                                         display:block;
+                                         text-align:center;
+                                         background:#3182ce;
+                                         color:white;
+                                         text-decoration:none;
+                                         padding:6px;
+                                         border-radius:6px;
+                                         font-size:12px;
+                                       ">
+                                       Manage Ticket
+                                    </a>
+                                    </div>
+                                `);
+                            markersLayer.addLayer(marker);
+                        }
+                    }
+                });
+            }
+
+            // 5. Initial Render
+            renderMarkers();
+
+            // 6. Listen for Filter Changes
+            document.getElementById('problem-filter').addEventListener('change', renderMarkers);
+            document.getElementById('status-filter').addEventListener('change', renderMarkers);
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,1 @@
+web: gunicorn bbmp_project.wsgi

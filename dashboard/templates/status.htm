@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civic Eye - Community Monitoring Platform</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #45B7D1;
+            --success: #96CEB4;
+            --warning: #FFD166;
+            --danger: #FF8A80;
+            --purple: #A593E0;
+            --pink: #FF9AA2;
+            --orange: #FFA07A;
+            --teal: #20B2AA;
+            --dark: #2D3047;
+            --light: #F7F9FC;
+            --gradient-primary: linear-gradient(135deg, #FF6B6B 0%, #FF8A80 100%);
+            --gradient-secondary: linear-gradient(135deg, #4ECDC4 0%, #45B7D1 100%);
+            --gradient-accent: linear-gradient(135deg, #A593E0 0%, #FF9AA2 100%);
+            --gradient-success: linear-gradient(135deg, #96CEB4 0%, #4ECDC4 100%);
+            --gradient-warning: linear-gradient(135deg, #FFD166 0%, #FFA07A 100%);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            --radius: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        header {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
+            transform: rotate(30deg);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 1rem;
+        }
+
+        .logo i {
+            font-size: 3rem;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 20px;
+            border-radius: 50%;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            font-weight: 800;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .tagline {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Status Check Section */
+        .status-check-container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .status-check-container h2 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .status-search {
+            display: flex;
+            gap: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .status-search {
+                flex-direction: column;
+            }
+        }
+
+        .status-search input {
+            flex: 1;
+            padding: 18px 25px;
+            border: 2px solid #e1e5e9;
+            border-radius: 50px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .status-search input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .search-status-btn {
+            padding: 18px 35px;
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-status-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+
+        /* Status Result Display */
+        .status-result {
+            display: none;
+            margin-top: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .status-result.show {
+            display: block;
+        }
+
+        .status-card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-header {
+            background: var(--gradient-secondary);
+            color: white;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .status-header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+        }
+
+        .status-body {
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .status-body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-details {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .detail-value {
+            color: #666;
+            text-align: right;
+        }
+
+        .status-photo {
+            text-align: center;
+        }
+
+        .status-photo img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: var(--radius);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            border: 4px solid white;
+        }
+
+        /* Status Timeline */
+        .status-timeline {
+            position: relative;
+            padding: 2rem 0;
+        }
+
+        .status-timeline::before {
+            content: '';
+            position: absolute;
+            left: 30px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #e1e5e9;
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .timeline-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 3px solid #e1e5e9;
+            z-index: 2;
+            flex-shrink: 0;
+        }
+
+        .timeline-item.active .timeline-icon {
+            background: var(--gradient-primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .timeline-item.completed .timeline-icon {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .timeline-content {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            border-left: 4px solid #e1e5e9;
+        }
+
+        .timeline-item.active .timeline-content {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-left-color: var(--success);
+        }
+
+        .timeline-item.completed .timeline-content {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-left-color: var(--primary);
+        }
+
+        .timeline-date {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+
+        /* Stats Section */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+        }
+
+        .stat-card:nth-child(1)::before { background: var(--primary); }
+        .stat-card:nth-child(2)::before { background: var(--secondary); }
+        .stat-card:nth-child(3)::before { background: var(--accent); }
+        .stat-card:nth-child(4)::before { background: var(--success); }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* Main Content Layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
+        }
+
+        .card-header i {
+            font-size: 1.8rem;
+            z-index: 1;
+        }
+
+        .card-header h2 {
+            z-index: 1;
+        }
+
+        .card-body {
+            padding: 2.5rem;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-weight: 700;
+            color: var(--dark);
+            font-size: 1.1rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 18px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2);
+        }
+
+        /* Category Selection */
+        .issue-categories {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .issue-categories {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .category-btn {
+            padding: 25px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: var(--radius);
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .category-btn:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .category-btn.active {
+            color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .category-btn[data-category="pothole"]:hover,
+        .category-btn[data-category="pothole"].active {
+            background: var(--gradient-warning);
+            border-color: var(--orange);
+        }
+
+        .category-btn[data-category="streetlight"]:hover,
+        .category-btn[data-category="streetlight"].active {
+            background: var(--gradient-secondary);
+            border-color: var(--secondary);
+        }
+
+        .category-btn[data-category="garbage"]:hover,
+        .category-btn[data-category="garbage"].active {
+            background: var(--gradient-success);
+            border-color: var(--success);
+        }
+
+        .category-btn[data-category="drainage"]:hover,
+        .category-btn[data-category="drainage"].active {
+            background: var(--gradient-accent);
+            border-color: var(--purple);
+        }
+
+        .category-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            transition: all 0.5s ease;
+            display: inline-block;
+        }
+
+        .category-btn:hover .category-icon {
+            animation: float 2s ease-in-out infinite;
+            transform: scale(1.3);
+        }
+
+        .category-btn.active .category-icon {
+            animation: float 2s ease-in-out infinite;
+            transform: scale(1.4);
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px) scale(1.3);
+            }
+            50% {
+                transform: translateY(-12px) scale(1.3);
+            }
+        }
+
+        /* Location Section */
+        .location-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .location-group {
+                flex-direction: column;
+            }
+        }
+
+        .location-group input {
+            flex: 1;
+        }
+
+        .location-btn {
+            padding: 18px 30px;
+            background: var(--gradient-secondary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.4);
+        }
+
+        .location-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.5);
+        }
+
+        .location-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .location-status {
+            font-size: 1rem;
+            color: #666;
+            margin-top: 0.8rem;
+            min-height: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .location-loading {
+            color: var(--accent);
+            background: #e3f2fd;
+        }
+
+        .location-success {
+            color: var(--success);
+            font-weight: 700;
+            background: #e8f5e9;
+        }
+
+        .location-error {
+            color: var(--danger);
+            background: #ffebee;
+        }
+
+        /* Photo Options */
+        .photo-options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 480px) {
+            .photo-options {
+                flex-direction: column;
+            }
+        }
+
+        .photo-btn {
+            flex: 1;
+            padding: 20px;
+            background: white;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .photo-btn:hover {
+            border-color: var(--primary);
+            background: #f8f9ff;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.15);
+        }
+
+        .photo-btn.active {
+            border-color: var(--primary);
+            background: var(--gradient-primary);
+            color: white;
+        }
+
+        .photo-preview-container {
+            margin-top: 1.5rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .photo-preview {
+            max-width: 100%;
+            max-height: 350px;
+            border-radius: var(--radius);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            display: none;
+            border: 4px solid white;
+        }
+
+        .remove-photo-btn {
+            margin-top: 20px;
+            padding: 12px 25px;
+            background: var(--gradient-accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin: 20px auto 0;
+            font-weight: 600;
+            box-shadow: 0 6px 15px rgba(165, 147, 224, 0.4);
+        }
+
+        .remove-photo-btn:hover {
+            background: var(--purple);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(165, 147, 224, 0.5);
+        }
+
+        /* Camera Modal */
+        .camera-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .camera-container {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        #cameraVideo {
+            width: 100%;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border: 3px solid var(--primary);
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        @media (max-width: 480px) {
+            .camera-controls {
+                flex-direction: column;
+            }
+        }
+
+        .camera-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .capture-btn {
+            background: var(--gradient-primary);
+            color: white;
+        }
+
+        .close-camera-btn {
+            background: #e2e8f0;
+            color: var(--dark);
+        }
+
+        .camera-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 22px;
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 1.5rem;
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(255, 107, 107, 0.5);
+        }
+
+        /* Token Display */
+        .token-display {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 2px dashed var(--accent);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            text-align: center;
+            margin-top: 2rem;
+            display: none;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .token-display.show {
+            display: block;
+        }
+
+        .token-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            display: inline-block;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            border: 2px solid var(--accent);
+        }
+
+        /* Map Styles */
+        #map {
+            height: 450px;
+            width: 100%;
+            border-radius: var(--radius);
+            margin-top: 1rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border: 4px solid white;
+        }
+
+        .map-legend {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .legend-item:hover .legend-color {
+            transform: scale(1.4);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+                max-height: 0;
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                max-height: 500px;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        .slide-down {
+            animation: slideDown 0.6s ease-out;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2.5rem;
+            color: white;
+            font-size: 1rem;
+            background: var(--gradient-primary);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-top: 2rem;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-in-progress {
+            background: #cce7ff;
+            color: #004085;
+        }
+
+        .status-resolved {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i class="fas fa-eye"></i>
+                <div>
+                    <h1>Civic Eye</h1>
+                    <p class="tagline">Empowering communities through transparent issue reporting and tracking</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Status Check Section -->
+        <div class="status-check-container">
+            <h2><i class="fas fa-search"></i> Check Report Status</h2>
+            <p>Enter your token number to check the status of your reported issue</p>
+            <div class="status-search">
+                <input type="text" id="statusToken" placeholder="Enter your token number (e.g., CE-2024-001)" maxlength="20">
+                <button class="search-status-btn" id="checkStatusBtn">
+                    <i class="fas fa-search"></i> Check Status
+                </button>
+            </div>
+            
+            <!-- Status Result Display -->
+            <div id="statusResult" class="status-result"></div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-bug"></i>
+                </div>
+                <div class="stat-number" id="totalReports">0</div>
+                <div class="stat-label">Total Reports</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-number" id="pendingReports">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-tools"></i>
+                </div>
+                <div class="stat-number" id="progressReports">0</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-number" id="resolvedReports">0</div>
+                <div class="stat-label">Resolved</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Report Form -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-edit"></i>
+                    <h2>Report an Issue</h2>
+                </div>
+                <div class="card-body">
+                    <form id="issueForm">
+                        <div class="form-group">
+                            <label>Select Issue Type</label>
+                            <div class="issue-categories">
+                                <div class="category-btn" data-category="pothole">
+                                    <div class="category-icon"><i class="fas fa-road"></i></div>
+                                    <div>Potholes & Road Damage</div>
+                                </div>
+                                <div class="category-btn" data-category="streetlight">
+                                    <div class="category-icon"><i class="fas fa-lightbulb"></i></div>
+                                    <div>Broken Streetlights</div>
+                                </div>
+                                <div class="category-btn" data-category="garbage">
+                                    <div class="category-icon"><i class="fas fa-trash-alt"></i></div>
+                                    <div>Garbage & Waste</div>
+                                </div>
+                                <div class="category-btn" data-category="drainage">
+                                    <div class="category-icon"><i class="fas fa-tint"></i></div>
+                                    <div>Drainage Issues</div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="issueCategory" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="location">Location</label>
+                            <div class="location-group">
+                                <input type="text" id="location" placeholder="Your location will be detected automatically" readonly>
+                                <button type="button" class="location-btn" id="getLocationBtn">
+                                    <i class="fas fa-map-marker-alt"></i> Get Location
+                                </button>
+                            </div>
+                            <div id="locationStatus" class="location-status">
+                                <i class="fas fa-info-circle"></i> Click the button to detect your current location
+                            </div>
+                            <input type="hidden" id="latitude">
+                            <input type="hidden" id="longitude">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <textarea id="description" rows="4" placeholder="Please describe the issue in detail..." required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Upload Photo Evidence</label>
+                            <div class="photo-options">
+                                <button type="button" class="photo-btn" id="cameraBtn">
+                                    <i class="fas fa-camera"></i> Use Camera
+                                </button>
+                                <button type="button" class="photo-btn" id="uploadBtn">
+                                    <i class="fas fa-upload"></i> Upload File
+                                </button>
+                            </div>
+                            <input type="file" id="photoInput" accept="image/*" style="display: none;">
+                            <div class="photo-preview-container">
+                                <img id="photoPreview" class="photo-preview" alt="Photo preview">
+                                <button type="button" class="remove-photo-btn" onclick="removePhoto()">
+                                    <i class="fas fa-trash"></i> Remove Photo
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-btn">
+                            <i class="fas fa-paper-plane"></i> Submit Report
+                        </button>
+
+                        <!-- Token Display -->
+                        <div id="tokenDisplay" class="token-display">
+                            <h3><i class="fas fa-check-circle"></i> Report Submitted Successfully!</h3>
+                            <p>Your issue has been registered with token number:</p>
+                            <div class="token-number" id="tokenNumber"></div>
+                            <p>Use this token to track your report status anytime</p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Map Section -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-map"></i>
+                    <h2>Community Issues Map</h2>
+                </div>
+                <div class="card-body">
+                    <div id="map"></div>
+                    <div class="map-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: var(--orange);"></div>
+                            <span>Potholes</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: var(--secondary);"></div>
+                            <span>Streetlights</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: var(--success);"></div>
+                            <span>Garbage</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: var(--purple);"></div>
+                            <span>Drainage</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Modal -->
+        <div class="camera-modal" id="cameraModal">
+            <div class="camera-container">
+                <h3><i class="fas fa-camera"></i> Take a Photo</h3>
+                <video id="cameraVideo" autoplay></video>
+                <canvas id="cameraCanvas" style="display: none;"></canvas>
+                <div class="camera-controls">
+                    <button class="camera-btn capture-btn" id="captureBtn">
+                        <i class="fas fa-camera"></i> Capture Photo
+                    </button>
+                    <button class="camera-btn close-camera-btn" id="closeCameraBtn">
+                        <i class="fas fa-times"></i> Close Camera
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>Civic Eye &copy; 2024 - Empowering Communities Through Transparency</p>
+            <p>Report issues, track progress, make a difference</p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize variables
+        let map;
+        let userMarker;
+        let reports = [];
+        let userLocation = null;
+        let currentToken = null;
+        let cameraStream = null;
+
+        // Sample initial reports with coordinates and tokens
+        const sampleReports = [
+            {
+                id: 1,
+                token: 'CE-2024-001',
+                category: 'pothole',
+                location: 'Main Street & 5th Avenue, New York, NY',
+                description: 'Large pothole causing traffic issues and potential damage to vehicles. Located in the middle lane near the intersection.',
+                date: '2024-01-15',
+                status: 'pending',
+                lat: 40.7128,
+                lng: -74.0060,
+                photo: 'https://images.unsplash.com/photo-1542223767-d6cae7709a47?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+                timeline: [
+                    {
+                        stage: 'submitted',
+                        title: 'Report Submitted',
+                        description: 'Your issue has been successfully registered in our system.',
+                        date: 'Jan 15, 2024 - 10:30 AM',
+                        completed: true
+                    },
+                    {
+                        stage: 'review',
+                        title: 'Under Review',
+                        description: 'Our team is assessing the priority and impact of your report.',
+                        date: 'Jan 16, 2024 - 09:15 AM',
+                        completed: true
+                    },
+                    {
+                        stage: 'progress',
+                        title: 'Work In Progress',
+                        description: 'Repair crew has been assigned and work will start soon.',
+                        date: 'Estimated: Jan 20, 2024',
+                        completed: false,
+                        active: true
+                    }
+                ]
+            },
+            {
+                id: 2,
+                token: 'CE-2024-002',
+                category: 'streetlight',
+                location: 'Oak Park Road, Brooklyn, NY',
+                description: 'Streetlight not working for 3 days, making the area unsafe at night for pedestrians and vehicles.',
+                date: '2024-01-14',
+                status: 'in-progress',
+                lat: 40.7138,
+                lng: -74.0070,
+                photo: 'https://images.unsplash.com/photo-1517400508447-f8dd5184e3e1?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+                timeline: [
+                    {
+                        stage: 'submitted',
+                        title: 'Report Submitted',
+                        description: 'Your issue has been successfully registered in our system.',
+                        date: 'Jan 14, 2024 - 02:45 PM',
+                        completed: true
+                    },
+                    {
+                        stage: 'review',
+                        title: 'Under Review',
+                        description: 'Our team has reviewed your report and assigned it for action.',
+                        date: 'Jan 15, 2024 - 11:20 AM',
+                        completed: true
+                    },
+                    {
+                        stage: 'progress',
+                        title: 'Work In Progress',
+                        description: 'Electrical crew is currently working on repairing the streetlight.',
+                        date: 'Jan 18, 2024 - 09:30 AM',
+                        completed: true,
+                        active: true
+                    }
+                ]
+            },
+            {
+                id: 3,
+                token: 'CE-2024-003',
+                category: 'garbage',
+                location: 'Central Market Area, Queens, NY',
+                description: 'Garbage pileup near market entrance causing hygiene issues and unpleasant odors. Needs immediate attention.',
+                date: '2024-01-13',
+                status: 'resolved',
+                lat: 40.7118,
+                lng: -74.0050,
+                photo: 'https://images.unsplash.com/photo-1532996122724-e3c354a0b974?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+                timeline: [
+                    {
+                        stage: 'submitted',
+                        title: 'Report Submitted',
+                        description: 'Your issue has been successfully registered in our system.',
+                        date: 'Jan 13, 2024 - 08:15 AM',
+                        completed: true
+                    },
+                    {
+                        stage: 'review',
+                        title: 'Under Review',
+                        description: 'Our team has reviewed your report and assigned it for action.',
+                        date: 'Jan 13, 2024 - 03:30 PM',
+                        completed: true
+                    },
+                    {
+                        stage: 'progress',
+                        title: 'Work In Progress',
+                        description: 'Sanitation crew worked on clearing the garbage pileup.',
+                        date: 'Jan 14, 2024 - 10:00 AM',
+                        completed: true
+                    },
+                    {
+                        stage: 'resolved',
+                        title: 'Resolved',
+                        description: 'The garbage has been successfully cleared and the area is now clean.',
+                        date: 'Jan 14, 2024 - 02:00 PM',
+                        completed: true
+                    }
+                ]
+            }
+        ];
+
+        // DOM Elements
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const issueCategoryInput = document.getElementById('issueCategory');
+        const locationInput = document.getElementById('location');
+        const latitudeInput = document.getElementById('latitude');
+        const longitudeInput = document.getElementById('longitude');
+        const locationStatus = document.getElementById('locationStatus');
+        const getLocationBtn = document.getElementById('getLocationBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const photoInput = document.getElementById('photoInput');
+        const photoPreview = document.getElementById('photoPreview');
+        const removePhotoBtn = document.querySelector('.remove-photo-btn');
+        const issueForm = document.getElementById('issueForm');
+        const tokenDisplay = document.getElementById('tokenDisplay');
+        const tokenNumber = document.getElementById('tokenNumber');
+        const statusToken = document.getElementById('statusToken');
+        const checkStatusBtn = document.getElementById('checkStatusBtn');
+        const statusResult = document.getElementById('statusResult');
+        const totalReports = document.getElementById('totalReports');
+        const pendingReports = document.getElementById('pendingReports');
+        const progressReports = document.getElementById('progressReports');
+        const resolvedReports = document.getElementById('resolvedReports');
+        const cameraModal = document.getElementById('cameraModal');
+        const cameraVideo = document.getElementById('cameraVideo');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const closeCameraBtn = document.getElementById('closeCameraBtn');
+
+        // Storage functions
+        function saveReportsToStorage(reports) {
+            localStorage.setItem('civicEyeReports', JSON.stringify(reports));
+        }
+
+        function getReportsFromStorage() {
+            const reports = localStorage.getItem('civicEyeReports');
+            return reports ? JSON.parse(reports) : [];
+        }
+
+        // Initialize application
+        function initApp() {
+            // Load reports from localStorage or use sample data
+            const storedReports = getReportsFromStorage();
+            reports = storedReports.length > 0 ? storedReports : [...sampleReports];
+            
+            // If no stored reports, save sample reports
+            if (storedReports.length === 0) {
+                saveReportsToStorage(reports);
+            }
+            
+            updateStats();
+            initMap();
+            setupEventListeners();
+        }
+
+        // Update statistics
+        function updateStats() {
+            const total = reports.length;
+            const pending = reports.filter(r => r.status === 'pending').length;
+            const inProgress = reports.filter(r => r.status === 'in-progress').length;
+            const resolved = reports.filter(r => r.status === 'resolved').length;
+
+            totalReports.textContent = total;
+            pendingReports.textContent = pending;
+            progressReports.textContent = inProgress;
+            resolvedReports.textContent = resolved;
+        }
+
+        // Generate unique token
+        function generateToken() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const randomNum = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+            return `CE-${year}-${randomNum}`;
+        }
+
+        // Check status function
+        function checkStatus() {
+            const token = statusToken.value.trim().toUpperCase();
+            
+            if (!token) {
+                showStatusResult('Please enter a token number', 'error');
+                return;
+            }
+
+            // Search in reports array
+            const foundReport = reports.find(report => report.token === token);
+            
+            if (foundReport) {
+                displayStatusDetails(foundReport);
+            } else {
+                showStatusResult('<i class="fas fa-exclamation-triangle"></i> Token not found. Please check your token number and try again.', 'error');
+            }
+        }
+
+        // Display status details
+        function displayStatusDetails(report) {
+            const timeline = report.timeline || generateDefaultTimeline(report);
+            
+            let timelineHTML = '';
+            timeline.forEach((item, index) => {
+                const isActive = item.active || (index === timeline.length - 1 && !item.completed);
+                const isCompleted = item.completed;
+                
+                timelineHTML += `
+                    <div class="timeline-item ${isCompleted ? 'completed' : ''} ${isActive ? 'active' : ''}">
+                        <div class="timeline-icon">
+                            <i class="fas ${getTimelineIcon(item.stage)}"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h4>${item.title}</h4>
+                            <p>${item.description}</p>
+                            <div class="timeline-date">${item.date}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            statusResult.innerHTML = `
+                <div class="status-card fade-in">
+                    <div class="status-header">
+                        <div>
+                            <h3>${getCategoryName(report.category)}</h3>
+                            <p>Token: ${report.token}</p>
+                        </div>
+                        <span class="status-badge status-${report.status}">${getStatusText(report.status)}</span>
+                    </div>
+                    <div class="status-body">
+                        <div class="status-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Location:</span>
+                                <span class="detail-value">${report.location}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Date Reported:</span>
+                                <span class="detail-value">${formatDate(report.date)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Description:</span>
+                                <span class="detail-value">${report.description}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Current Status:</span>
+                                <span class="detail-value">${getStatusInfo(report.status).text}</span>
+                            </div>
+                            <div class="status-timeline">
+                                <h4>Status Timeline</h4>
+                                ${timelineHTML}
+                            </div>
+                        </div>
+                        <div class="status-photo">
+                            <h4>Reported Photo</h4>
+                            ${report.photo ? 
+                                `<img src="${report.photo}" alt="Report photo">` : 
+                                `<div style="padding: 3rem; background: #f8f9fa; border-radius: var(--radius); color: #666;">
+                                    <i class="fas fa-camera-slash" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                                    <p>No photo was submitted with this report</p>
+                                </div>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            `;
+            statusResult.classList.add('show');
+        }
+
+        // Show status result
+        function showStatusResult(message, type) {
+            statusResult.innerHTML = `
+                <div class="status-card">
+                    <div class="status-header" style="background: ${type === 'error' ? 'var(--danger)' : 'var(--success)'};">
+                        <h3>${type === 'error' ? 'Error' : 'Success'}</h3>
+                    </div>
+                    <div class="status-body">
+                        <div style="text-align: center; padding: 2rem;">
+                            ${message}
+                        </div>
+                    </div>
+                </div>
+            `;
+            statusResult.classList.add('show');
+        }
+
+        // Get status information
+        function getStatusInfo(status) {
+            const statusMap = {
+                'pending': {
+                    text: 'Pending Review',
+                    message: 'Your report is waiting to be reviewed by our team.'
+                },
+                'in-progress': {
+                    text: 'In Progress',
+                    message: 'Our team is currently working on resolving this issue.'
+                },
+                'resolved': {
+                    text: 'Resolved',
+                    message: 'This issue has been successfully resolved! Thank you for your report.'
+                }
+            };
+            return statusMap[status] || { text: status, message: '' };
+        }
+
+        // Initialize Main Map
+        function initMap() {
+            const defaultCenter = [40.7128, -74.0060];
+            
+            map = L.map('map').setView(defaultCenter, 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add reports to map
+            reports.forEach(report => {
+                addReportToMap(report);
+            });
+        }
+
+        // Add report marker to map
+        function addReportToMap(report) {
+            const categoryColors = {
+                'pothole': 'var(--orange)',
+                'streetlight': 'var(--secondary)',
+                'garbage': 'var(--success)',
+                'drainage': 'var(--purple)'
+            };
+
+            const categoryIcons = {
+                'pothole': 'fa-road',
+                'streetlight': 'fa-lightbulb',
+                'garbage': 'fa-trash-alt',
+                'drainage': 'fa-tint'
+            };
+
+            const icon = L.divIcon({
+                html: `
+                    <div style="
+                        background: ${categoryColors[report.category]};
+                        color: white;
+                        width: 50px;
+                        height: 50px;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
+                        border: 3px solid white;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                        transition: all 0.3s ease;
+                        cursor: pointer;
+                    " onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">
+                        <i class="fas ${categoryIcons[report.category]}"></i>
+                    </div>
+                `,
+                className: 'custom-marker',
+                iconSize: [50, 50],
+                iconAnchor: [25, 25]
+            });
+
+            const marker = L.marker([report.lat, report.lng], { icon: icon }).addTo(map);
+            
+            marker.bindPopup(`
+                <div style="min-width: 250px;">
+                    <h3 style="margin: 0 0 10px 0; color: #333;">${getCategoryName(report.category)}</h3>
+                    <p style="margin: 0 0 8px 0; color: #666;">${report.location}</p>
+                    <p style="margin: 0 0 8px 0;">${report.description}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                        <span class="status-badge status-${report.status}">${getStatusText(report.status)}</span>
+                        <small style="color: #999;">${report.token}</small>
+                    </div>
+                </div>
+            `);
+        }
+
+        // Get current location - FIXED VERSION
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                locationStatus.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Geolocation is not supported by this browser.';
+                locationStatus.className = 'location-status location-error';
+                return;
+            }
+
+            locationStatus.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting your location...';
+            locationStatus.className = 'location-status location-loading';
+            getLocationBtn.disabled = true;
+            getLocationBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting...';
+
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    userLocation = { lat, lng };
+                    latitudeInput.value = lat;
+                    longitudeInput.value = lng;
+
+                    try {
+                        // Get address in English using OpenStreetMap Nominatim
+                        const address = await getAddressFromCoordinates(lat, lng);
+                        locationInput.value = address;
+                        
+                        // Update main map view
+                        updateMapWithUserLocation(lat, lng);
+                        
+                        locationStatus.innerHTML = '<i class="fas fa-check-circle"></i> Location detected successfully!';
+                        locationStatus.className = 'location-status location-success';
+                        getLocationBtn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Location Found';
+                    } catch (error) {
+                        locationInput.value = `Latitude: ${lat.toFixed(6)}, Longitude: ${lng.toFixed(6)}`;
+                        locationStatus.innerHTML = '<i class="fas fa-check-circle"></i> Location detected (address unavailable)';
+                        locationStatus.className = 'location-status location-success';
+                        getLocationBtn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Location Found';
+                    }
+                },
+                (error) => {
+                    let errorMessage = 'Unable to retrieve your location.';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = 'Location access denied. Please allow location access.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = 'Location information unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = 'Location request timed out.';
+                            break;
+                    }
+                    
+                    locationStatus.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${errorMessage}`;
+                    locationStatus.className = 'location-status location-error';
+                    getLocationBtn.disabled = false;
+                    getLocationBtn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Get Location';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 60000
+                }
+            );
+        }
+
+        // Get address from coordinates using OpenStreetMap Nominatim - FIXED VERSION
+        async function getAddressFromCoordinates(lat, lng) {
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`
+                );
+                
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                
+                const data = await response.json();
+                
+                if (data && data.display_name) {
+                    return data.display_name;
+                } else {
+                    return `Latitude: ${lat.toFixed(6)}, Longitude: ${lng.toFixed(6)}`;
+                }
+            } catch (error) {
+                console.error('Error getting address:', error);
+                return `Latitude: ${lat.toFixed(6)}, Longitude: ${lng.toFixed(6)}`;
+            }
+        }
+
+        // Update map with user location
+        function updateMapWithUserLocation(lat, lng) {
+            // Remove existing user marker
+            if (userMarker) {
+                map.removeLayer(userMarker);
+            }
+
+            // Add user location marker
+            const userIcon = L.divIcon({
+                html: `
+                    <div style="
+                        background: #A593E0;
+                        color: white;
+                        width: 60px;
+                        height: 60px;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 24px;
+                        border: 3px solid white;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                        animation: pulse 1.5s infinite;
+                    ">
+                        <i class="fas fa-user"></i>
+                    </div>
+                `,
+                className: 'user-marker',
+                iconSize: [60, 60],
+                iconAnchor: [30, 30]
+            });
+
+            userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map);
+            userMarker.bindPopup('<b>Your Current Location</b>').openPopup();
+
+            // Center map on user location
+            map.setView([lat, lng], 15);
+        }
+
+        // Camera functionality
+        function openCamera() {
+            cameraModal.style.display = 'flex';
+            
+            // Access the camera
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                .then(function(stream) {
+                    cameraStream = stream;
+                    cameraVideo.srcObject = stream;
+                })
+                .catch(function(err) {
+                    console.error("Error accessing camera: ", err);
+                    // Try with user-facing camera if environment fails
+                    navigator.mediaDevices.getUserMedia({ video: true })
+                        .then(function(stream) {
+                            cameraStream = stream;
+                            cameraVideo.srcObject = stream;
+                        })
+                        .catch(function(err) {
+                            alert("Unable to access camera. Please check permissions and try again.");
+                            closeCamera();
+                        });
+                });
+        }
+
+        function closeCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            cameraModal.style.display = 'none';
+        }
+
+        function capturePhoto() {
+            const context = cameraCanvas.getContext('2d');
+            cameraCanvas.width = cameraVideo.videoWidth;
+            cameraCanvas.height = cameraVideo.videoHeight;
+            context.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+            
+            // Convert canvas to data URL and set as preview
+            const dataURL = cameraCanvas.toDataURL('image/png');
+            photoPreview.src = dataURL;
+            photoPreview.style.display = 'block';
+            removePhotoBtn.style.display = 'block';
+            
+            closeCamera();
+        }
+
+        // Photo handling functions
+        function handlePhotoSelection(file) {
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    photoPreview.src = e.target.result;
+                    photoPreview.style.display = 'block';
+                    removePhotoBtn.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removePhoto() {
+            photoPreview.style.display = 'none';
+            removePhotoBtn.style.display = 'none';
+            photoInput.value = '';
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Category selection with enhanced hover effects
+            categoryButtons.forEach(button => {
+                button.addEventListener('mouseenter', () => {
+                    if (!button.classList.contains('active')) {
+                        button.style.transform = 'translateY(-8px)';
+                        button.style.boxShadow = '0 15px 30px rgba(0, 0, 0, 0.2)';
+                    }
+                });
+
+                button.addEventListener('mouseleave', () => {
+                    if (!button.classList.contains('active')) {
+                        button.style.transform = 'translateY(0px)';
+                        button.style.boxShadow = 'none';
+                    }
+                });
+
+                button.addEventListener('click', () => {
+                    categoryButtons.forEach(btn => {
+                        btn.classList.remove('active');
+                        btn.style.transform = 'translateY(0px)';
+                        btn.style.boxShadow = 'none';
+                    });
+                    button.classList.add('active');
+                    button.style.transform = 'translateY(-5px)';
+                    button.style.boxShadow = '0 12px 25px rgba(0, 0, 0, 0.3)';
+                    issueCategoryInput.value = button.dataset.category;
+                });
+            });
+
+            // Event listeners for photo options
+            cameraBtn.addEventListener('click', openCamera);
+            uploadBtn.addEventListener('click', () => {
+                photoInput.click();
+            });
+
+            photoInput.addEventListener('change', (e) => {
+                handlePhotoSelection(e.target.files[0]);
+            });
+
+            // Camera modal controls
+            captureBtn.addEventListener('click', capturePhoto);
+            closeCameraBtn.addEventListener('click', closeCamera);
+
+            // Form submission
+            issueForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const category = issueCategoryInput.value;
+                const location = locationInput.value;
+                const description = document.getElementById('description').value;
+                const lat = latitudeInput.value;
+                const lng = longitudeInput.value;
+                const photo = photoPreview.src || '';
+
+                if (!category) {
+                    alert('Please select an issue category');
+                    return;
+                }
+
+                if (!lat || !lng) {
+                    alert('Please detect your location first');
+                    return;
+                }
+
+                // Generate unique token
+                const token = generateToken();
+                currentToken = token;
+
+                // Create new report
+                const newReport = {
+                    id: reports.length + 1,
+                    token: token,
+                    category: category,
+                    location: location,
+                    description: description,
+                    date: new Date().toISOString().split('T')[0],
+                    status: 'pending',
+                    lat: parseFloat(lat),
+                    lng: parseFloat(lng),
+                    photo: photo,
+                    timeline: [
+                        {
+                            stage: 'submitted',
+                            title: 'Report Submitted',
+                            description: 'Your issue has been successfully registered in our system.',
+                            date: new Date().toLocaleDateString('en-US', { 
+                                year: 'numeric', 
+                                month: 'short', 
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            }),
+                            completed: true
+                        }
+                    ]
+                };
+
+                reports.unshift(newReport);
+                saveReportsToStorage(reports);
+                addReportToMap(newReport);
+                updateStats();
+                
+                // Show token to user
+                tokenNumber.textContent = token;
+                tokenDisplay.classList.add('show');
+                
+                // Auto-hide token after 8 seconds
+                setTimeout(() => {
+                    tokenDisplay.classList.remove('show');
+                }, 8000);
+                
+                // Reset form
+                setTimeout(() => {
+                    issueForm.reset();
+                    categoryButtons.forEach(btn => {
+                        btn.classList.remove('active');
+                        btn.style.transform = 'translateY(0px)';
+                        btn.style.boxShadow = 'none';
+                    });
+                    removePhoto();
+                    locationStatus.innerHTML = '<i class="fas fa-info-circle"></i> Click the button to detect your current location';
+                    locationStatus.className = 'location-status';
+                    getLocationBtn.disabled = false;
+                    getLocationBtn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Get Location';
+                    userLocation = null;
+                }, 8000);
+            });
+
+            // Event listeners for location and status
+            getLocationBtn.addEventListener('click', getCurrentLocation);
+            checkStatusBtn.addEventListener('click', checkStatus);
+            statusToken.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    checkStatus();
+                }
+            });
+        }
+
+        // Helper functions
+        function getCategoryName(category) {
+            const names = {
+                'pothole': 'Potholes & Road Damage',
+                'streetlight': 'Broken Streetlights',
+                'garbage': 'Garbage & Waste',
+                'drainage': 'Drainage Issues'
+            };
+            return names[category] || category;
+        }
+
+        function getStatusText(status) {
+            const texts = {
+                'pending': 'Pending Review',
+                'in-progress': 'In Progress',
+                'resolved': 'Resolved'
+            };
+            return texts[status] || status;
+        }
+
+        function getTimelineIcon(stage) {
+            const icons = {
+                'submitted': 'fa-plus',
+                'review': 'fa-check',
+                'progress': 'fa-tools',
+                'resolved': 'fa-check-circle'
+            };
+            return icons[stage] || 'fa-circle';
+        }
+
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('en-US', options);
+        }
+
+        function generateDefaultTimeline(report) {
+            const baseTimeline = [
+                {
+                    stage: 'submitted',
+                    title: 'Report Submitted',
+                    description: 'Your issue has been successfully registered in our system.',
+                    date: formatDate(report.date),
+                    completed: true
+                }
+            ];
+            
+            if (report.status === 'in-progress' || report.status === 'resolved') {
+                baseTimeline.push({
+                    stage: 'review',
+                    title: 'Under Review',
+                    description: 'Our team has reviewed your report and assigned it for action.',
+                    date: new Date(new Date(report.date).getTime() + 2 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    }),
+                    completed: true
+                });
+            }
+            
+            if (report.status === 'in-progress') {
+                baseTimeline.push({
+                    stage: 'progress',
+                    title: 'Work In Progress',
+                    description: 'Repair crew has been assigned and work has started on the issue.',
+                    date: new Date(new Date(report.date).getTime() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    }),
+                    completed: true,
+                    active: true
+                });
+            }
+            
+            if (report.status === 'resolved') {
+                baseTimeline.push({
+                    stage: 'progress',
+                    title: 'Work In Progress',
+                    description: 'Repair crew worked on resolving the issue.',
+                    date: new Date(new Date(report.date).getTime() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    }),
+                    completed: true
+                });
+                
+                baseTimeline.push({
+                    stage: 'resolved',
+                    title: 'Resolved',
+                    description: 'The issue has been successfully resolved.',
+                    date: new Date(new Date(report.date).getTime() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    }),
+                    completed: true
+                });
+            }
+            
+            return baseTimeline;
+        }
+
+        // Initialize the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

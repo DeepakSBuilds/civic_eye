@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit User</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Styles for the form page (same as add_user.html) */
+        body { background-color: var(--bg-light); }
+        .form-container { padding: 24px; max-width: 600px; margin: 2rem auto; }
+        .form-container form p { margin-bottom: 15px; }
+        .form-container label { display: block; margin-bottom: 5px; font-weight: 600; }
+        .form-container input[type="text"],
+        .form-container input[type="email"],
+        .form-container input[type="password"] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+        }
+        .form-container .helptext { font-size: 12px; color: var(--text-light); margin-top: 5px; }
+        .form-container ul.errorlist { list-style: none; color: var(--primary-red); font-size: 14px; padding: 0; margin-bottom: 15px; }
+        .submit-button {
+            background-color: var(--primary-green); /* Green for "Save" */
+            color: white; border: none; padding: 10px 15px;
+            border-radius: 6px; cursor: pointer; font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-content">
+        <div class="card form-container">
+            <h1>Edit User: {{ user_to_edit.username }}</h1>
+
+            <form method="POST" novalidate>
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="submit-button">Save Changes</button>
+                <a href="{% url 'usermanagement' %}" style="display:inline-block; margin-left: 10px;">Cancel</a>
+            </form>
+
+            {% if request.user != user_to_edit %}
+                <hr style="margin: 2rem 0;">
+
+                <form action="{% url 'delete_user' user_to_edit.id %}" method="POST">
+                    {% csrf_token %}
+                    <p><strong>Danger Zone:</strong> Deleting this user is permanent and cannot be undone.</p>
+                    <button type="submit" class="submit-button"
+                            style="background-color: var(--primary-red);"
+                            onclick="return confirm('Are you sure you want to permanently delete this user?');">
+                        Delete User
+                    </button>
+                </form>
+            {% endif %}
+
+        </div>
+    </div>
+</body>
+</html>
