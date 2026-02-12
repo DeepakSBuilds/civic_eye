@@ -24,7 +24,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('$ms@3f^p=_%pjw81(z%p(89)$n&&gh-@vs*b_ak(a=thpr3clz')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
+
 
 ALLOWED_HOSTS = ['.onrender.com','localhost', '127.0.0.1']
 
@@ -148,4 +149,4 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'dashboard', 'static'),
 ]
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
